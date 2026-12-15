@@ -1,0 +1,80 @@
+name: guap-pg
+services:
+  e1:
+    image: quay.io/coreos/etcd:v3.5.21
+    command:
+      - /usr/local/bin/etcd
+      - --name=e1
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://e1:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://e1:2380
+      - --initial-cluster=e1=http://e1:2380,e2=http://e2:2380,e3=http://e3:2380
+    volumes: [e1:/etcd-data]
+  pg1:
+    build: ./db
+    environment:
+      PATRONI_NAME: pg1
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: pg1:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: pg1:8008
+    volumes: [pg1:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:8001:8008"]
+  e2:
+    image: quay.io/coreos/etcd:v3.5.21
+    command:
+      - /usr/local/bin/etcd
+      - --name=e2
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://e2:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://e2:2380
+      - --initial-cluster=e1=http://e1:2380,e2=http://e2:2380,e3=http://e3:2380
+    volumes: [e2:/etcd-data]
+  pg2:
+    build: ./db
+    environment:
+      PATRONI_NAME: pg2
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: pg2:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: pg2:8008
+    volumes: [pg2:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:8002:8008"]
+  e3:
+    image: quay.io/coreos/etcd:v3.5.21
+    command:
+      - /usr/local/bin/etcd
+      - --name=e3
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://e3:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://e3:2380
+      - --initial-cluster=e1=http://e1:2380,e2=http://e2:2380,e3=http://e3:2380
+    volumes: [e3:/etcd-data]
+  pg3:
+    build: ./db
+    environment:
+      PATRONI_NAME: pg3
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: pg3:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: pg3:8008
+    volumes: [pg3:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:8003:8008"]
+  proxy:
+    image: haproxy:3.0-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    depends_on: [pg1, pg2, pg3]
+  api:
+    build: ./api
+    depends_on: [proxy]
+  web:
+    build: ./web
+    depends_on: [api]
+    ports: ["127.0.0.1:8080:80"]
+volumes:
+  e1:
+  pg1:
+  e2:
+  pg2:
+  e3:
+  pg3:

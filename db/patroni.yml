@@ -1,0 +1,39 @@
+scope: tickets
+restapi:
+  listen: 0.0.0.0:8008
+  authentication:
+    username: demo
+    password: local-rest
+etcd3:
+  hosts: e1:2379,e2:2379,e3:2379
+bootstrap:
+  dcs:
+    ttl: 20
+    loop_wait: 4
+    retry_timeout: 5
+    synchronous_mode: true
+    synchronous_mode_strict: true
+    postgresql:
+      use_pg_rewind: true
+      parameters:
+        wal_log_hints: 'on'
+        password_encryption: scram-sha-256
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+  pg_hba:
+    - local all all trust
+    - host replication replicator 0.0.0.0/0 scram-sha-256
+    - host all all 0.0.0.0/0 scram-sha-256
+  post_bootstrap: /usr/local/bin/init-app
+postgresql:
+  listen: 0.0.0.0:5432
+  data_dir: /var/lib/postgresql/data/pgdata
+  bin_dir: /usr/lib/postgresql/16/bin
+  authentication:
+    replication:
+      username: replicator
+      password: local-repl
+    superuser:
+      username: postgres
+      password: local-admin
