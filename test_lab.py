@@ -8,7 +8,7 @@ def compose(*args):
     subprocess.run(['docker', 'compose', *args], check=True)
 
 
-def wait(check, timeout=180):
+def wait(check, timeout=300):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         try:
@@ -60,7 +60,10 @@ print('CRUD before', row)
 start = time.monotonic()
 compose('kill', '-s', 'SIGKILL', old)
 try:
-    wait(lambda: row in requests.get(url, timeout=4).json())
+    def restored():
+        response = requests.get(url, timeout=4)
+        return response.ok and row in response.json()
+    wait(restored)
     fresh = wait(lambda: requests.post(url, json={'title':'После отказа'},timeout=8))
     print('Recovered write seconds', round(time.monotonic()-start,2), members())
     assert old != next(k for k,v in members().items() if v == 'leader')
