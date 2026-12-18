@@ -18,12 +18,16 @@ jobs:
       - name: Repeat failover after rejoin
         shell: bash
         run: python -u test_lab.py 2>&1 | tee ../artifacts/06_failover_test.log
+      - name: Locate collected files
+        if: always()
+        id: evidence
+        run: echo "folder=$(realpath ../artifacts)" >> "$GITHUB_OUTPUT"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: postgres-failover
-          path: ../artifacts/
-          if-no-files-found: warn
+          path: ${{ steps.evidence.outputs.folder }}
+          if-no-files-found: error
       - if: failure()
         run: docker compose ps -a && docker compose logs --tail 70
       - if: always()
