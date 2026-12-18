@@ -5,12 +5,25 @@ permissions:
 jobs:
   integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: docker compose config -q && docker compose up -d --build
-      - run: pip install requests playwright && playwright install chromium
-      - run: python -u test_lab.py
+      - run: python -m pip install requests playwright && python -m playwright install chromium
+      - name: Record initial failover and UI
+        shell: bash
+        run: |
+          mkdir -p ../artifacts
+          python -u test_lab.py --capture 2>&1 | tee ../artifacts/first_failover.log
+      - name: Repeat failover after rejoin
+        shell: bash
+        run: python -u test_lab.py 2>&1 | tee ../artifacts/06_failover_test.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-failover
+          path: ../artifacts/
+          if-no-files-found: warn
       - if: failure()
         run: docker compose ps -a && docker compose logs --tail 70
       - if: always()
